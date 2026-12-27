@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="KLANG – German Nursing Ausbildung Academy. Learn Together. Grow Together. Build Your Future in Germany. Created by Nafihkhan & Fidha." />
+  <title>KLANG – German Nursing Ausbildung Academy</title>
+  <meta name="theme-color" content="#060b1a" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2306b6d4'/%3E%3Cstop offset='52%25' stop-color='%233b82f6'/%3E%3Cstop offset='100%25' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Cpath d='M19 16v32M19 34l18-16M25 30l13 18' stroke='%23fff' stroke-width='5.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M43 32h3l2.5-6 3 12 2.5-6H56' stroke='%23a5f3fc' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem('klang_state_v1') || localStorage.getItem('pflegestart_state_v1');
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && parsed.prefs && (parsed.prefs.theme === 'light' || parsed.prefs.theme === 'dark')) {
+            document.documentElement.setAttribute('data-theme', parsed.prefs.theme);
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/components.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Zum Inhalt springen</a>
+
+  <!-- Ambient animated background -->
+  <div class="bg-mesh" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+  <canvas id="particles-canvas" aria-hidden="true"></canvas>
+  <div id="cursor-glow" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Mobile backdrop -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Navigation Sidebar -->
+    <aside id="sidebar" class="sidebar glass" aria-label="Hauptnavigation">
+      <div class="sidebar-header">
+        <a href="#/dashboard" class="brand" data-route="dashboard">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none">
+              <defs>
+                <linearGradient id="brandGrad" x1="0" y1="0" x2="40" y2="40">
+                  <stop offset="0%" stop-color="#22d3ee" />
+                  <stop offset="52%" stop-color="#3b82f6" />
+                  <stop offset="100%" stop-color="#8b5cf6" />
+                </linearGradient>
+              </defs>
+              <rect width="40" height="40" rx="12" fill="url(#brandGrad)" />
+              <path d="M12.5 11v18M12.5 21.5 23 11.5M16 18.8l8 10.2" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M25.5 20h2l1.6-4.2 1.9 8.4 1.6-4.2h1.9" stroke="#a5f3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <div class="brand-copy">
+            <span class="brand-name brand-wordmark">KLANG</span>
+            <span class="brand-sub">Nursing Ausbildung Academy</span>
+          </div>
+        </a>
+        <button id="sidebar-close-btn" class="icon-btn mobile-only" aria-label="Menü schließen" type="button"></button>
+      </div>
+
+      <div class="sidebar-xp-card">
+        <div class="xp-card-top">
+          <span class="xp-rank" id="sidebar-rank">KLANG-Starter</span>
+          <span class="xp-streak" id="sidebar-streak" title="Lerntage in Folge">0 Tage</span>
+        </div>
+        <div class="xp-bar-track" aria-label="XP Fortschritt">
+          <div class="xp-bar-fill" id="sidebar-xp-bar" style="width: 0%"></div>
+        </div>
+        <div class="xp-card-bottom">
+          <span id="sidebar-xp-text">0 XP</span>
+          <span id="sidebar-level-text">Level 1</span>
+        </div>
+      </div>
+
+      <nav id="sidebar-nav" class="sidebar-nav" aria-label="Lernbereiche"></nav>
+
+      <div class="sidebar-footer">
+        <button id="btn-bookmarks-drawer" class="sidebar-util-btn" type="button">
+          <span class="util-icon" data-icon="bookmark"></span>
+          <span>Gespeichert</span>
+          <span class="pill-count" id="sidebar-bookmark-count">0</span>
+        </button>
+        <button id="btn-settings-modal" class="sidebar-util-btn" type="button">
+          <span class="util-icon" data-icon="sliders"></span>
+          <span>Einstellungen</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="app-main">
+      <header class="topbar glass">
+        <div class="topbar-left">
+          <button id="mobile-menu-btn" class="icon-btn mobile-only" aria-label="Menü öffnen" aria-controls="sidebar" aria-expanded="false" type="button"></button>
+          <div class="topbar-title-group">
+            <span class="topbar-kicker" id="topbar-kicker">KLANG Academy</span>
+            <h1 class="topbar-title" id="topbar-title">Dashboard</h1>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button id="btn-global-search" class="search-trigger" type="button" aria-label="Globale Suche öffnen">
+            <span data-icon="search"></span>
+            <span class="search-trigger-text">Suchen… (Fragen, Wörter, Sätze)</span>
+            <kbd class="search-kbd">Ctrl K</kbd>
+          </button>
+
+          <button id="btn-global-level" class="topbar-pill-btn" type="button" title="Standard-Sprachniveau wechseln">
+            <span class="dot-live"></span>
+            <span id="topbar-level-label">B2</span>
+          </button>
+
+          <button id="btn-audio-stop-top" class="icon-btn audio-live-btn hidden" type="button" aria-label="Audio stoppen" title="Wiedergabe stoppen">
+            <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+          </button>
+
+          <button id="btn-theme-toggle" class="icon-btn" type="button" aria-label="Farbschema wechseln" title="Hell / Dunkel wechseln"></button>
+        </div>
+      </header>
+
+      <main id="main-content" class="main-content" tabindex="-1">
+        <div id="view-root" class="view-root"></div>
+      </main>
+
+      <footer class="app-footer klang-footer glass">
+        <div class="footer-brand-row">
+          <div class="footer-identity">
+            <span class="footer-wordmark gradient-text">KLANG</span>
+            <span class="footer-sep">·</span>
+            <span class="footer-full">German Nursing Ausbildung Academy</span>
+          </div>
+          <a href="#/about" class="footer-about-link">Über uns · Nafihkhan &amp; Fidha →</a>
+        </div>
+        <p class="footer-tagline">Learn Together. Grow Together. Build Your Future in Germany.</p>
+        <div class="footer-credit-pill">
+          <span>Created with care by <strong>Nafihkhan &amp; Fidha</strong> <span class="heart-beat" aria-hidden="true">❤️</span></span>
+          <div class="sig-wrap" aria-hidden="true">
+            <span class="sig-text">Nafihkhan &amp; Fidha</span>
+            <svg class="sig-flourish" viewBox="0 0 210 16" fill="none" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="sigGrad" x1="0" y1="0" x2="210" y2="0">
+                  <stop offset="0%" stop-color="#22d3ee" />
+                  <stop offset="50%" stop-color="#3b82f6" />
+                  <stop offset="100%" stop-color="#8b5cf6" />
+                </linearGradient>
+              </defs>
+              <path d="M4 11 C 46 2, 118 14, 206 6" stroke="url(#sigGrad)" stroke-width="2" stroke-linecap="round" />
+            </svg>
+          </div>
+        </div>
+        <p class="footer-note">Hinweis: Allgemeine Bildungsinhalte. Konkrete Visums-, Anerkennungs-, Vergütungs- und Ausbildungsbedingungen richten sich nach Bundesland, Pflegeschule und Arbeitgeber.</p>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Floating Mini Audio Controller -->
+  <div id="floating-audio" class="floating-audio glass hidden" role="region" aria-label="Audiosteuerung">
+    <div class="fa-info">
+      <div class="fa-status">
+        <span class="eq-bars small" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span id="fa-label">Audio spielt…</span>
+      </div>
+      <div id="fa-preview" class="fa-preview"></div>
+    </div>
+    <div class="fa-controls">
+      <button id="fa-rate-btn" class="fa-rate" type="button" title="Geschwindigkeit wechseln">1.0x</button>
+      <button id="fa-pause-btn" class="icon-btn sm" type="button" aria-label="Pause oder Fortsetzen"></button>
+      <button id="fa-stop-btn" class="icon-btn sm" type="button" aria-label="Stopp"></button>
+    </div>
+  </div>
+
+  <!-- Global Search Overlay -->
+  <div id="search-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="search-modal-title">
+    <div class="modal-panel search-panel glass">
+      <div class="search-head">
+        <span data-icon="search"></span>
+        <input id="global-search-input" type="search" placeholder="Suche in 300+ Fragen, 330+ Vokabeln, Sätzen, Pflegewissen, Grammatik…" autocomplete="off" />
+        <button id="search-close-btn" class="icon-btn sm" type="button" aria-label="Suche schließen"></button>
+      </div>
+      <div class="search-filters" id="search-filter-chips"></div>
+      <div id="global-search-results" class="search-results">
+        <div class="empty-hint" id="search-modal-title">Tippen Sie einen deutschen oder englischen Begriff ein (z. B. <em>Nachtdienst</em>, <em>Blutdruck</em>, <em>Konjunktiv</em>, <em>Demenz</em>).</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- General Modal / Drawer -->
+  <div id="app-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="app-modal-title">
+    <div class="modal-panel glass">
+      <div class="modal-head">
+        <h2 id="app-modal-title">Details</h2>
+        <button id="app-modal-close" class="icon-btn sm" type="button" aria-label="Dialog schließen"></button>
+      </div>
+      <div id="app-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Data Layer (classic scripts for both GitHub Pages AND local file:// compatibility) -->
+  <script src="data/employer-part1.js"></script>
+  <script src="data/employer-part2.js"></script>
+  <script src="data/employer-part3.js"></script>
+  <script src="data/school-part1.js"></script>
+  <script src="data/school-part2.js"></script>
+  <script src="data/pflegewissen.js"></script>
+  <script src="data/vocabulary.js"></script>
+  <script src="data/sentences.js"></script>
+  <script src="data/grammar.js"></script>
+  <script src="data/skills.js"></script>
+  <script src="data/journey.js"></script>
+
+  <!-- Core App Layer -->
+  <script src="js/store.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/particles.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/views-core.js"></script>
+  <script src="js/views-lang.js"></script>
+  <script src="js/views-skills.js"></script>
+  <script src="js/views-journey.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

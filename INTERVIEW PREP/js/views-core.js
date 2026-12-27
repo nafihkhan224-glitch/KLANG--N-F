@@ -1,0 +1,641 @@
+/* =====================================================================
+   KLANG – Core Views: Dashboard, Employer (200), Pflegeschule (100), Pflegewissen
+   ===================================================================== */
+(function () {
+  var UI = function () { return window.PflegeUI; };
+  var Store = function () { return window.PflegeStore; };
+  var Audio = function () { return window.PflegeAudio; };
+  var Data = function () { return window.PflegeData || {}; };
+
+  // Persistent filter state across re-renders
+  var interviewState = {
+    employer: { search: '', catId: 'all', diff: 'all', onlyFav: false, onlyOpen: false, page: 1, openId: null, cardLevel: {} },
+    school: { search: '', catId: 'all', diff: 'all', onlyFav: false, onlyOpen: false, page: 1, openId: null, cardLevel: {} }
+  };
+  var pwState = { activeId: null, quizAnswers: {} };
+
+  function jumpShadowing(text, label) {
+    window.PflegeShadowPreset = { text: text, label: label || 'Interview-Antwort' };
+    window.location.hash = '#/shadowing';
+  }
+
+  /* ===================================================================
+     1. DASHBOARD
+     =================================================================== */
+  function renderDashboard(root) {
+    var ui = UI(), st = Store().getState(), m = Store().getMetrics(), rank = Store().getRank();
+    var d = Data();
+    var empTotal = (d.employerQuestions || []).length;
+    var schTotal = (d.schoolQuestions || []).length;
+    var vocTotal = (d.vocabulary || []).length;
+    var senTotal = (d.sentences || []).length;
+    var pwTotal = (d.pflegewissen || []).length;
+    var todayLog = Store().ensureTodayLog();
+    var vocabGoal = st.prefs.dailyVocabGoal || 10;
+    var vocabTodayPct = Math.min(100, Math.round(((todayLog.vocab || 0) / vocabGoal) * 100));
+
+    var empPct = empTotal ? Math.round((m.empPracticed / empTotal) * 100) : 0;
+    var schPct = schTotal ? Math.round((m.schPracticed / schTotal) * 100) : 0;
+    var vocPct = vocTotal ? Math.round((m.vocabMastered / vocTotal) * 100) : 0;
+    var senPct = senTotal ? Math.round((m.sentencesLearned / senTotal) * 100) : 0;
+    var pwPct = pwTotal ? Math.round((m.pwDone / pwTotal) * 100) : 0;
+
+    // Pick today's rotating 15-min challenge
+    var templates = (d.journey && d.journey.dailyTemplates) || [];
+    var dayIdx = Math.floor(Date.now() / 86400000) % Math.max(1, templates.length);
+    var daily = templates[dayIdx];
+
+    var greeting = new Date().getHours() < 12 ? 'Guten Morgen!' : (new Date().getHours() < 18 ? 'Guten Tag!' : 'Guten Abend!');
+
+    var modules = [
+      { route: 'employer', icon: 'briefcase', title: 'Employer Interview', desc: empTotal + ' Fragen in 15 Kategorien · B1/B2/B2+', badge: m.empPracticed + '/' + empTotal, color: 'cyan' },
+      { route: 'school', icon: 'graduation', title: 'Pflegeschule Interview', desc: schTotal + ' Schulfragen · Theorie, Lernen & Praxis', badge: m.schPracticed + '/' + schTotal, color: 'violet' },
+      { route: 'pflegewissen', icon: 'heart', title: 'Pflegewissen', desc: pwTotal + ' Kernmodule inkl. Vitalzeichen & Hygiene', badge: m.pwDone + '/' + pwTotal, color: 'rose' },
+      { route: 'vocabulary', icon: 'book', title: 'Medical Vocabulary', desc: vocTotal + ' Wörter · Karteikarten & Quiz', badge: m.vocabMastered + '/' + vocTotal, color: 'emerald' },
+      { route: 'sentences', icon: 'message', title: 'German Sentences', desc: senTotal + ' Alltag- & Pflegesätze mit Aussprache', badge: m.sentencesLearned + '/' + senTotal, color: 'cyan' },
+      { route: 'speaking', icon: 'mic', title: 'Speaking Practice', desc: 'Zufallsfragen, Aufnahme, Timer & Mock-Interview', badge: m.speakingSessions + 'x geübt', color: 'amber' },
+      { route: 'listening', icon: 'headphones', title: 'Listening Practice', desc: ((d.skills && d.skills.listening) || []).length + ' Dialoge mit Stimmen & Transkript', badge: m.listeningDone + ' erledigt', color: 'violet' },
+      { route: 'reading', icon: 'fileText', title: 'Reading Practice', desc: ((d.skills && d.skills.reading) || []).length + ' Artikel, Mustervertrag & Stellenanzeigen', badge: m.readingDone + ' erledigt', color: 'cyan' },
+      { route: 'writing', icon: 'pen', title: 'Writing Practice', desc: ((d.skills && d.skills.writing) || []).length + ' E-Mail-, Motivations- & Doku-Aufgaben', badge: m.writingDone + ' erledigt', color: 'emerald' },
+      { route: 'grammar', icon: 'layers', title: 'Grammar & Verbverbindungen', desc: '10 Grammatik-Themen & 48 Verbverbindungen', badge: m.grammarDone + '/10', color: 'violet' },
+      { route: 'shadowing', icon: 'repeat', title: 'Shadowing Studio', desc: 'Chunk-Player, Sprechpausen & Vergleichsaufnahme', badge: m.shadowSessions + ' Sessions', color: 'cyan' },
+      { route: 'challenges', icon: 'trophy', title: 'Daily Challenges', desc: '15-Min-Mission, 7-Tage & 30-Tage-Plan', badge: m.thirtyDays + '/30 Tage', color: 'amber' },
+      { route: 'germany', icon: 'globe', title: 'Germany Preparation', desc: 'Ausbildungsstruktur, Kultur & Checkliste', badge: m.checklistDone + ' abgehakt', color: 'emerald' }
+    ];
+
+    root.innerHTML =
+      '<section class="hero">' +
+        '<div class="hero-content">' +
+          '<span class="hero-eyebrow">' + ui.icon('sparkles') + ' ' + greeting + ' · KLANG – German Nursing Ausbildung Academy</span>' +
+          '<h2>Bereit für dein <span class="gradient-text">Vorstellungsgespräch in Deutschland</span>?</h2>' +
+          '<p class="hero-tagline">Learn Together. Grow Together. Build Your Future in Germany.</p>' +
+          '<p>Willkommen bei <strong>KLANG</strong> – deiner interaktiven Academy für Arbeitgeber- und Pflegeschul-Interviews, medizinisches Deutsch, Shadowing, Hör- & Lesetraining und fundiertes Pflegewissen.</p>' +
+          '<div class="row">' +
+            '<a href="#/employer" class="btn btn-primary">' + ui.icon('briefcase') + ' Interview starten</a>' +
+            '<a href="#/shadowing" class="btn">' + ui.icon('repeat') + ' Shadowing Studio</a>' +
+            '<a href="#/speaking" class="btn">' + ui.icon('mic') + ' Mock-Interview</a>' +
+          '</div>' +
+          '<div class="hero-byline">Created with care by <strong>Nafihkhan &amp; Fidha</strong> · <a href="#/about" style="color:var(--cyan);text-decoration:none;font-weight:600;">About Us →</a></div>' +
+        '</div>' +
+        '<div class="hero-visual">' +
+          ui.mascotHTML('Klick mich für Motivation!') +
+        '</div>' +
+      '</section>' +
+
+      '<section class="grid-4" style="margin-bottom:18px;">' +
+        '<div class="card stat-card"><div class="stat-icon">' + ui.icon('sparkles') + '</div><div><div class="stat-value">' + st.xp + ' XP</div><div class="stat-label">Level ' + rank.level + ' · ' + ui.esc(rank.title) + '</div></div></div>' +
+        '<div class="card stat-card"><div class="stat-icon amber">' + ui.icon('flame') + '</div><div><div class="stat-value">' + st.streak + ' ' + (st.streak === 1 ? 'Tag' : 'Tage') + '</div><div class="stat-label">Aktive Lernserie (Streak)</div></div></div>' +
+        '<div class="card stat-card"><div class="stat-icon emerald">' + ui.icon('check') + '</div><div><div class="stat-value">' + m.totalPracticed + ' / ' + (empTotal + schTotal) + '</div><div class="stat-label">Interviewfragen geübt</div></div></div>' +
+        '<div class="card stat-card"><div class="stat-icon violet">' + ui.icon('bookmark') + '</div><div><div class="stat-value">' + m.bookmarks + '</div><div class="stat-label">Gespeicherte Favoriten</div></div></div>' +
+      '</section>' +
+
+      '<section class="grid-2" style="margin-bottom:20px;">' +
+        '<div class="card">' +
+          '<div class="row-between" style="margin-bottom:14px;">' +
+            '<div><h3>Dein Lernfortschritt</h3><p class="small muted">Gesamtübersicht aller Kernbereiche</p></div>' +
+            '<span class="badge badge-cyan">Heute: +' + (todayLog.xp || 0) + ' XP</span>' +
+          '</div>' +
+          '<div class="grid-2" style="gap:12px;">' +
+            '<div class="card-soft row" style="gap:12px;flex-wrap:nowrap;">' + ui.progressRing(empPct, 'var(--cyan)', 'Employer Interview') + '<div><div style="font-weight:700;font-size:0.9rem;">Arbeitgeber</div><div class="xs muted">' + m.empPracticed + ' von ' + empTotal + ' geübt</div></div></div>' +
+            '<div class="card-soft row" style="gap:12px;flex-wrap:nowrap;">' + ui.progressRing(schPct, 'var(--violet)', 'Pflegeschule') + '<div><div style="font-weight:700;font-size:0.9rem;">Pflegeschule</div><div class="xs muted">' + m.schPracticed + ' von ' + schTotal + ' geübt</div></div></div>' +
+            '<div class="card-soft row" style="gap:12px;flex-wrap:nowrap;">' + ui.progressRing(vocPct, 'var(--emerald)', 'Vokabeln') + '<div><div style="font-weight:700;font-size:0.9rem;">Vokabeln</div><div class="xs muted">' + m.vocabMastered + ' von ' + vocTotal + ' gemeistert</div></div></div>' +
+            '<div class="card-soft row" style="gap:12px;flex-wrap:nowrap;">' + ui.progressRing(senPct, 'var(--amber)', 'Sätze') + '<div><div style="font-weight:700;font-size:0.9rem;">Sätze</div><div class="xs muted">' + m.sentencesLearned + ' von ' + senTotal + ' gelernt</div></div></div>' +
+          '</div>' +
+          '<div style="margin-top:14px;">' +
+            '<div class="row-between xs muted" style="margin-bottom:5px;"><span>Heutiges Vokabelziel</span><span>' + (todayLog.vocab || 0) + ' / ' + vocabGoal + ' Wörter</span></div>' +
+            '<div class="progress-track"><div class="progress-fill emerald" style="width:' + vocabTodayPct + '%"></div></div>' +
+            '<div class="row-between xs muted" style="margin:10px 0 5px;"><span>Pflegewissen</span><span>' + m.pwDone + ' / ' + pwTotal + ' Themen</span></div>' +
+            '<div class="progress-track"><div class="progress-fill" style="width:' + pwPct + '%"></div></div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="card">' +
+          '<div class="row-between" style="margin-bottom:12px;">' +
+            '<div><h3>Tägliche 15-Min-Mission</h3><p class="small muted">' + (daily ? ui.esc(daily.theme) : 'Kompakt & effektiv') + '</p></div>' +
+            '<a href="#/challenges" class="btn sm">Alle Challenges</a>' +
+          '</div>' +
+          '<div class="stack-sm">' +
+            (daily ? daily.tasks.map(function (t) {
+              var key = Store().todayStr() + ':' + daily.id + ':' + t.id;
+              var done = (todayLog.tasks || []).indexOf(key) !== -1;
+              return '<div class="check-row ' + (done ? 'done' : '') + '" data-dash-task="' + ui.esc(key) + '" data-task-xp="' + t.xp + '">' +
+                '<div class="check-box">' + ui.icon('check') + '</div>' +
+                '<div style="flex:1;min-width:0;">' +
+                  '<div class="row-between"><span class="check-title" style="font-weight:600;font-size:0.88rem;">' + ui.esc(t.title) + '</span><span class="badge badge-amber">' + t.min + ' Min · +' + t.xp + ' XP</span></div>' +
+                  '<div class="xs muted" style="margin-top:2px;">' + ui.esc(t.desc) + '</div>' +
+                '</div>' +
+                '<a href="#/' + t.route + '" class="btn sm btn-ghost" data-stop-prop="true" title="Bereich öffnen">' + ui.icon('chevronRight') + '</a>' +
+              '</div>';
+            }).join('') : '<div class="empty-hint">Keine Tagesaufgabe geladen.</div>') +
+          '</div>' +
+          '<div class="card-soft row-between" style="margin-top:12px;">' +
+            '<span class="small secondary">Tipp: Höre eine Antwort laut an und sprich sie im Shadowing Studio nach.</span>' +
+            '<button class="btn sm" id="btn-dash-random-q">' + ui.icon('shuffle') + ' Zufallsfrage</button>' +
+          '</div>' +
+        '</div>' +
+      '</section>' +
+
+      '<section>' +
+        '<div class="section-header"><div><h2>Alle Lernmodule</h2><p>Wähle einen Bereich und baue Schritt für Schritt sicheres, natürliches Pflege-Deutsch auf.</p></div></div>' +
+        '<div class="grid-auto">' +
+          modules.map(function (mod) {
+            return '<a href="#/' + mod.route + '" class="card interactive" style="text-decoration:none;display:flex;flex-direction:column;gap:10px;">' +
+              '<div class="row-between">' +
+                '<div class="stat-icon ' + (mod.color === 'cyan' ? '' : mod.color) + '" style="width:40px;height:40px;border-radius:12px;">' + ui.icon(mod.icon) + '</div>' +
+                '<span class="badge badge-' + mod.color + '">' + ui.esc(mod.badge) + '</span>' +
+              '</div>' +
+              '<div><h3 style="font-size:1.05rem;">' + ui.esc(mod.title) + '</h3><p class="small muted" style="margin-top:3px;">' + ui.esc(mod.desc) + '</p></div>' +
+            '</a>';
+          }).join('') +
+        '</div>' +
+      '</section>' +
+
+      '<section class="creator-banner glass">' +
+        '<div class="row" style="gap:14px;">' +
+          '<div class="creator-monograms" aria-hidden="true">' +
+            '<span class="monogram-avatar">N</span>' +
+            '<span class="monogram-avatar fidha">F</span>' +
+          '</div>' +
+          '<div>' +
+            '<div class="xs" style="font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--cyan);">KLANG · Created by Nafihkhan &amp; Fidha</div>' +
+            '<div style="font-family:var(--font-display);font-size:1.04rem;font-weight:600;margin-top:2px;">Learn Together. Grow Together. Build Your Future in Germany.</div>' +
+            '<div class="xs muted" style="margin-top:2px;">Mit Sorgfalt entwickelt für internationale Lernende auf dem Weg in die Pflegeausbildung.</div>' +
+          '</div>' +
+        '</div>' +
+        '<a href="#/about" class="btn sm">' + ui.icon('heart') + ' About Us →</a>' +
+      '</section>';
+
+    ui.bindMascot(root);
+    root.querySelectorAll('[data-stop-prop]').forEach(function (a) {
+      a.addEventListener('click', function (e) { e.stopPropagation(); });
+    });
+    root.querySelectorAll('[data-dash-task]').forEach(function (row) {
+      row.addEventListener('click', function () {
+        var key = row.getAttribute('data-dash-task');
+        var xp = parseInt(row.getAttribute('data-task-xp'), 10) || 20;
+        var log = Store().ensureTodayLog();
+        if (log.tasks.indexOf(key) === -1) {
+          log.tasks.push(key);
+          Store().addXp(xp, 'Tagesmission erledigt!');
+          ui.celebrate();
+        } else {
+          log.tasks = log.tasks.filter(function (x) { return x !== key; });
+          Store().save();
+        }
+        renderDashboard(root);
+      });
+    });
+    var rndBtn = root.querySelector('#btn-dash-random-q');
+    if (rndBtn) {
+      rndBtn.addEventListener('click', function () {
+        var all = (d.employerQuestions || []).concat(d.schoolQuestions || []);
+        if (!all.length) return;
+        var q = all[Math.floor(Math.random() * all.length)];
+        ui.openModal('Zufällige Interviewfrage',
+          '<div class="stack">' +
+            '<div class="row"><span class="badge badge-cyan">' + ui.esc(q.cat) + '</span><span class="badge">' + ui.esc(q.diff) + '</span></div>' +
+            '<h3 style="font-size:1.2rem;">' + ui.esc(q.q) + '</h3>' +
+            '<p class="small muted">' + ui.esc(q.qEn) + '</p>' +
+            '<div class="row">' +
+              '<button class="btn btn-primary sm" id="rnd-play-q">' + ui.icon('volume') + ' Frage vorlesen</button>' +
+              '<button class="btn sm" id="rnd-show-ans">' + ui.icon('sparkles') + ' B2-Musterantwort zeigen</button>' +
+            '</div>' +
+            '<div id="rnd-ans-box" class="answer-box hidden"><div class="answer-de">' + ui.esc(q.b2) + '</div><div class="answer-en">' + ui.esc(q.b2En) + '</div></div>' +
+          '</div>'
+        );
+        var p = document.getElementById('rnd-play-q');
+        var s = document.getElementById('rnd-show-ans');
+        if (p) p.addEventListener('click', function () { Audio().speak(q.q, { label: 'Interviewfrage' }); });
+        if (s) s.addEventListener('click', function () { document.getElementById('rnd-ans-box').classList.remove('hidden'); });
+      });
+    }
+  }
+
+  /* ===================================================================
+     2 & 3. EMPLOYER & PFLEGESCHULE INTERVIEW VIEWS
+     =================================================================== */
+  function renderInterviewBank(root, mode) {
+    var ui = UI(), d = Data(), st = Store().getState();
+    var isEmployer = mode === 'employer';
+    var items = isEmployer ? (d.employerQuestions || []) : (d.schoolQuestions || []);
+    var fs = interviewState[mode];
+    var defaultLevel = st.prefs.defaultLevel || 'b2';
+    var showTrans = st.prefs.showTranslations !== false;
+
+    // Collect categories with counts
+    var catMap = {};
+    var catOrder = [];
+    items.forEach(function (it) {
+      if (!catMap[it.catId]) {
+        catMap[it.catId] = { id: it.catId, name: it.cat, count: 0 };
+        catOrder.push(catMap[it.catId]);
+      }
+      catMap[it.catId].count++;
+    });
+
+    // Apply filters
+    var query = fs.search.trim().toLowerCase();
+    var filtered = items.filter(function (it) {
+      if (fs.catId !== 'all' && it.catId !== fs.catId) return false;
+      if (fs.diff !== 'all' && it.diff !== fs.diff) return false;
+      if (fs.onlyFav && !Store().isBookmarked(it.id)) return false;
+      if (fs.onlyOpen && st.practiced[it.id]) return false;
+      if (query) {
+        var hay = (it.q + ' ' + it.qEn + ' ' + it.cat + ' ' + it.b1 + ' ' + it.b2 + ' ' + it.b2p + ' ' + (it.vocab || []).map(function (v) { return v.term + ' ' + v.en; }).join(' ')).toLowerCase();
+        if (hay.indexOf(query) === -1) return false;
+      }
+      return true;
+    });
+
+    var practicedCount = items.filter(function (it) { return !!st.practiced[it.id]; }).length;
+    var perPage = 16;
+    var totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+    if (fs.page > totalPages) fs.page = totalPages;
+    var start = (fs.page - 1) * perPage;
+    var slice = filtered.slice(start, start + perPage);
+
+    root.innerHTML =
+      '<div class="section-header">' +
+        '<div>' +
+          '<h2>' + (isEmployer ? 'Arbeitgeber-Vorstellungsgespräch' : 'Pflegeschule-Vorstellungsgespräch') + '</h2>' +
+          '<p>' + items.length + ' praxisnahe Fragen mit <strong>3 authentisch verschiedenen Antworten</strong> (B1 / B2 / B2+), Alternativen, Wortschatz, Übersetzung, Audio & Shadowing.</p>' +
+        '</div>' +
+        '<div class="row">' +
+          '<span class="badge badge-emerald">' + practicedCount + ' / ' + items.length + ' geübt</span>' +
+          '<button class="btn btn-primary sm" id="iv-random-btn">' + ui.icon('shuffle') + ' Zufallsfrage</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="card filter-bar">' +
+        '<div class="filter-top">' +
+          '<input class="input input-search" id="iv-search" type="search" value="' + ui.esc(fs.search) + '" placeholder="Frage, Thema, Vokabel oder Englisch suchen…" />' +
+          '<select class="select" id="iv-diff" aria-label="Schwierigkeit">' +
+            '<option value="all"' + (fs.diff === 'all' ? ' selected' : '') + '>Alle Stufen</option>' +
+            '<option value="Standard"' + (fs.diff === 'Standard' ? ' selected' : '') + '>Standard</option>' +
+            '<option value="Anspruchsvoll"' + (fs.diff === 'Anspruchsvoll' ? ' selected' : '') + '>Anspruchsvoll</option>' +
+            '<option value="Reflexion"' + (fs.diff === 'Reflexion' ? ' selected' : '') + '>Reflexion</option>' +
+          '</select>' +
+          '<button class="chip ' + (fs.onlyFav ? 'active' : '') + '" id="iv-fav-toggle">' + ui.icon('bookmark') + ' Nur Favoriten</button>' +
+          '<button class="chip ' + (fs.onlyOpen ? 'active' : '') + '" id="iv-open-toggle">' + ui.icon('clock') + ' Nur offen</button>' +
+        '</div>' +
+        '<div class="chips-scroll">' +
+          '<button class="chip ' + (fs.catId === 'all' ? 'active' : '') + '" data-cat="all">Alle <span class="chip-count">' + items.length + '</span></button>' +
+          catOrder.map(function (c) {
+            return '<button class="chip ' + (fs.catId === c.id ? 'active' : '') + '" data-cat="' + ui.esc(c.id) + '">' + ui.esc(c.name) + ' <span class="chip-count">' + c.count + '</span></button>';
+          }).join('') +
+        '</div>' +
+      '</div>' +
+
+      '<div class="row-between small muted" style="margin-bottom:10px;padding:0 4px;">' +
+        '<span>' + filtered.length + ' Treffer' + (totalPages > 1 ? ' · Seite ' + fs.page + ' von ' + totalPages : '') + '</span>' +
+        '<span>Standard-Niveau: <strong>' + defaultLevel.replace('b2p', 'B2+').toUpperCase() + '</strong> (oben wechselbar)</span>' +
+      '</div>' +
+
+      '<div class="stack" id="iv-list">' +
+        (slice.length ? slice.map(function (it) {
+          var isOpen = fs.openId === it.id;
+          var isFav = Store().isBookmarked(it.id);
+          var isDone = !!st.practiced[it.id];
+          var lvl = fs.cardLevel[it.id] || defaultLevel;
+          var ansText = it[lvl] || it.b2;
+          var ansEn = it[lvl + 'En'] || it.b2En;
+          var diffColor = it.diff === 'Reflexion' ? 'violet' : (it.diff === 'Anspruchsvoll' ? 'amber' : 'cyan');
+          return '<article class="card q-card ' + (isDone ? 'practiced' : '') + '" data-q-card="' + ui.esc(it.id) + '">' +
+            '<div class="q-head" data-toggle-q="' + ui.esc(it.id) + '">' +
+              '<div style="flex:1;min-width:0;">' +
+                '<div class="q-meta">' +
+                  '<span class="q-num">' + ui.esc(it.id.toUpperCase()) + '</span>' +
+                  '<span class="badge">' + ui.esc(it.cat) + '</span>' +
+                  '<span class="badge badge-' + diffColor + '">' + ui.esc(it.diff) + '</span>' +
+                  (isDone ? '<span class="badge badge-emerald">' + ui.icon('check') + ' Geübt</span>' : '') +
+                '</div>' +
+                '<div class="q-title">' + ui.esc(it.q) + '</div>' +
+                (showTrans ? '<div class="q-en">' + ui.esc(it.qEn) + '</div>' : '') +
+              '</div>' +
+              '<div class="q-actions">' +
+                '<button class="icon-btn sm" type="button" data-speak-q="' + ui.esc(it.id) + '" title="Frage vorlesen">' + ui.icon('volume') + '</button>' +
+                '<button class="icon-btn sm" type="button" data-fav-q="' + ui.esc(it.id) + '" title="Merken" style="' + (isFav ? 'color:var(--amber);border-color:rgba(251,191,36,0.45);' : '') + '">' + ui.icon(isFav ? 'bookmarkFill' : 'bookmark') + '</button>' +
+                '<button class="icon-btn sm" type="button" data-done-q="' + ui.esc(it.id) + '" title="Als geübt markieren" style="' + (isDone ? 'color:var(--emerald);border-color:rgba(52,211,153,0.45);' : '') + '">' + ui.icon('check') + '</button>' +
+                '<button class="icon-btn sm" type="button" aria-label="Antworten anzeigen">' + ui.icon('chevronDown') + '</button>' +
+              '</div>' +
+            '</div>' +
+            (isOpen ? (
+              '<div class="q-body">' +
+                '<div class="row-between">' +
+                  '<div class="tabs" role="tablist">' +
+                    '<button class="tab-btn ' + (lvl === 'b1' ? 'active' : '') + '" data-lvl="b1" data-qid="' + ui.esc(it.id) + '">B1 · Einfach</button>' +
+                    '<button class="tab-btn ' + (lvl === 'b2' ? 'active' : '') + '" data-lvl="b2" data-qid="' + ui.esc(it.id) + '">B2 · Natürlich</button>' +
+                    '<button class="tab-btn ' + (lvl === 'b2p' ? 'active' : '') + '" data-lvl="b2p" data-qid="' + ui.esc(it.id) + '">B2+ · Professionell</button>' +
+                  '</div>' +
+                  '<div class="row">' +
+                    '<button class="btn sm btn-primary" data-play-ans="' + ui.esc(it.id) + '">' + ui.icon('play') + ' Anhören</button>' +
+                    '<button class="btn sm" data-play-slow="' + ui.esc(it.id) + '">0.75x</button>' +
+                    '<button class="btn sm" data-shadow-ans="' + ui.esc(it.id) + '">' + ui.icon('repeat') + ' Shadowing</button>' +
+                  '</div>' +
+                '</div>' +
+
+                '<div class="answer-box">' +
+                  '<div class="answer-de">' + ui.esc(ansText) + '</div>' +
+                  (showTrans ? '<div class="answer-en">' + ui.esc(ansEn) + '</div>' : '') +
+                '</div>' +
+
+                (it.tip ? '<div class="tip-box"><span><strong>Coaching-Tipp:</strong> ' + ui.esc(it.tip) + '</span></div>' : '') +
+
+                '<div>' +
+                  '<div class="xs muted" style="font-weight:700;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:7px;">Alternative Antwortvarianten</div>' +
+                  '<div class="stack-sm">' +
+                    (it.alt || []).map(function (a, i) {
+                      return '<div class="alt-item"><span>' + ui.esc(a) + '</span><button class="icon-btn sm" type="button" data-play-alt="' + ui.esc(it.id) + ':' + i + '" title="Anhören">' + ui.icon('volume') + '</button></div>';
+                    }).join('') +
+                  '</div>' +
+                '</div>' +
+
+                '<div>' +
+                  '<div class="xs muted" style="font-weight:700;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:7px;">Wichtige Vokabeln & Ausdrücke</div>' +
+                  '<div class="vocab-pills">' +
+                    (it.vocab || []).map(function (v) {
+                      return '<span class="vocab-pill"><strong>' + ui.esc(v.term) + '</strong> · ' + ui.esc(v.en) + '</span>';
+                    }).join('') +
+                  '</div>' +
+                '</div>' +
+
+                '<div>' +
+                  '<label class="xs muted" style="font-weight:700;text-transform:uppercase;letter-spacing:0.06em;display:block;margin-bottom:6px;" for="note-' + ui.esc(it.id) + '">Deine eigene Antwort / Notiz (wird automatisch gespeichert)</label>' +
+                  '<textarea class="textarea" style="min-height:78px;" id="note-' + ui.esc(it.id) + '" data-note-id="' + ui.esc(it.id) + '" placeholder="Schreibe hier deine persönliche Version für das Gespräch…">' + ui.esc(st.notes[it.id] || '') + '</textarea>' +
+                '</div>' +
+              '</div>'
+            ) : '') +
+          '</article>';
+        }).join('') : '<div class="card empty-hint">Keine Fragen passen zu diesem Filter. Versuche einen anderen Suchbegriff.</div>') +
+      '</div>' +
+
+      (totalPages > 1 ? (
+        '<div class="pagination">' +
+          '<button class="btn sm" id="iv-prev" ' + (fs.page <= 1 ? 'disabled' : '') + '>← Zurück</button>' +
+          '<span class="small muted mono">Seite ' + fs.page + ' / ' + totalPages + '</span>' +
+          '<button class="btn sm" id="iv-next" ' + (fs.page >= totalPages ? 'disabled' : '') + '>Weiter →</button>' +
+        '</div>'
+      ) : '');
+
+    // Events
+    var searchEl = root.querySelector('#iv-search');
+    if (searchEl) {
+      var timer;
+      searchEl.addEventListener('input', function (e) {
+        clearTimeout(timer);
+        timer = setTimeout(function () { fs.search = e.target.value; fs.page = 1; renderInterviewBank(root, mode); }, 180);
+      });
+    }
+    var diffEl = root.querySelector('#iv-diff');
+    if (diffEl) diffEl.addEventListener('change', function (e) { fs.diff = e.target.value; fs.page = 1; renderInterviewBank(root, mode); });
+
+    root.querySelector('#iv-fav-toggle').addEventListener('click', function () { fs.onlyFav = !fs.onlyFav; fs.page = 1; renderInterviewBank(root, mode); });
+    root.querySelector('#iv-open-toggle').addEventListener('click', function () { fs.onlyOpen = !fs.onlyOpen; fs.page = 1; renderInterviewBank(root, mode); });
+    root.querySelectorAll('[data-cat]').forEach(function (btn) {
+      btn.addEventListener('click', function () { fs.catId = btn.getAttribute('data-cat'); fs.page = 1; renderInterviewBank(root, mode); });
+    });
+
+    var prevBtn = root.querySelector('#iv-prev'), nextBtn = root.querySelector('#iv-next');
+    if (prevBtn) prevBtn.addEventListener('click', function () { fs.page--; renderInterviewBank(root, mode); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    if (nextBtn) nextBtn.addEventListener('click', function () { fs.page++; renderInterviewBank(root, mode); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+    root.querySelector('#iv-random-btn').addEventListener('click', function () {
+      var pool = filtered.length ? filtered : items;
+      if (!pool.length) return;
+      var pick = pool[Math.floor(Math.random() * pool.length)];
+      fs.catId = 'all'; fs.diff = 'all'; fs.search = ''; fs.onlyFav = false; fs.onlyOpen = false;
+      var idx = items.indexOf(pick);
+      fs.page = Math.floor(idx / perPage) + 1;
+      fs.openId = pick.id;
+      renderInterviewBank(root, mode);
+    });
+
+    // Item lookup helper
+    function findQ(id) { return items.find(function (x) { return x.id === id; }); }
+
+    root.querySelectorAll('[data-toggle-q]').forEach(function (head) {
+      head.addEventListener('click', function (e) {
+        if (e.target.closest('button[data-speak-q],button[data-fav-q],button[data-done-q]')) return;
+        var id = head.getAttribute('data-toggle-q');
+        fs.openId = (fs.openId === id) ? null : id;
+        renderInterviewBank(root, mode);
+      });
+    });
+    root.querySelectorAll('[data-speak-q]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var q = findQ(btn.getAttribute('data-speak-q'));
+        if (q) Audio().speak(q.q, { label: 'Frage ' + q.id.toUpperCase() });
+      });
+    });
+    root.querySelectorAll('[data-fav-q]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var q = findQ(btn.getAttribute('data-fav-q'));
+        if (q) { Store().toggleBookmark(q.id, q.id.toUpperCase()); renderInterviewBank(root, mode); }
+      });
+    });
+    root.querySelectorAll('[data-done-q]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var id = btn.getAttribute('data-done-q');
+        Store().toggleMap('practiced', id, 10, 'Interviewfrage geübt', 'speaking');
+        renderInterviewBank(root, mode);
+      });
+    });
+    root.querySelectorAll('[data-lvl]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        fs.cardLevel[btn.getAttribute('data-qid')] = btn.getAttribute('data-lvl');
+        renderInterviewBank(root, mode);
+      });
+    });
+    root.querySelectorAll('[data-play-ans]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var q = findQ(btn.getAttribute('data-play-ans'));
+        if (!q) return;
+        var lvl = fs.cardLevel[q.id] || defaultLevel;
+        Audio().speak(q[lvl] || q.b2, { label: q.id.toUpperCase() + ' · ' + lvl.toUpperCase() });
+      });
+    });
+    root.querySelectorAll('[data-play-slow]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var q = findQ(btn.getAttribute('data-play-slow'));
+        if (!q) return;
+        var lvl = fs.cardLevel[q.id] || defaultLevel;
+        Audio().speak(q[lvl] || q.b2, { rate: 0.75, label: 'Langsam (0.75x)' });
+      });
+    });
+    root.querySelectorAll('[data-shadow-ans]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var q = findQ(btn.getAttribute('data-shadow-ans'));
+        if (!q) return;
+        var lvl = fs.cardLevel[q.id] || defaultLevel;
+        jumpShadowing(q[lvl] || q.b2, q.id.toUpperCase() + ' · ' + q.cat);
+      });
+    });
+    root.querySelectorAll('[data-play-alt]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var parts = btn.getAttribute('data-play-alt').split(':');
+        var q = findQ(parts[0]);
+        if (q && q.alt && q.alt[+parts[1]]) Audio().speak(q.alt[+parts[1]], { label: 'Alternative' });
+      });
+    });
+    root.querySelectorAll('[data-note-id]').forEach(function (ta) {
+      var nt;
+      ta.addEventListener('input', function () {
+        clearTimeout(nt);
+        nt = setTimeout(function () { Store().setNote(ta.getAttribute('data-note-id'), ta.value); }, 350);
+      });
+    });
+  }
+
+  /* ===================================================================
+     4. PFLEGEWISSEN (15 topics + quizzes)
+     =================================================================== */
+  function renderPflegewissen(root) {
+    var ui = UI(), list = Data().pflegewissen || [], st = Store().getState();
+    if (!list.length) { root.innerHTML = '<div class="card empty-hint">Pflegewissen wird geladen…</div>'; return; }
+    var active = list.find(function (p) { return p.id === pwState.activeId; });
+
+    if (active) {
+      var isDone = !!st.completedPw[active.id];
+      root.innerHTML =
+        '<div class="row-between" style="margin-bottom:16px;">' +
+          '<button class="btn sm" id="pw-back">← Alle ' + list.length + ' Themen</button>' +
+          '<div class="row">' +
+            '<button class="btn sm" id="pw-listen">' + ui.icon('volume') + ' Zusammenfassung hören</button>' +
+            '<button class="btn sm ' + (isDone ? 'btn-emerald' : 'btn-primary') + '" id="pw-complete">' + ui.icon('check') + (isDone ? ' Abgeschlossen' : ' Als gelesen markieren (+25 XP)') + '</button>' +
+          '</div>' +
+        '</div>' +
+        '<article class="card stack">' +
+          '<div class="row">' +
+            '<div class="stat-icon" style="width:46px;height:46px;">' + ui.icon(active.icon || 'heart') + '</div>' +
+            '<div>' +
+              '<div class="row" style="gap:6px;margin-bottom:4px;"><span class="badge badge-cyan">' + ui.esc(active.level) + '</span><span class="badge">' + active.readMin + ' Min Lesezeit</span></div>' +
+              '<h2 style="font-size:1.55rem;">' + ui.esc(active.title) + '</h2>' +
+              '<p class="small muted">' + ui.esc(active.subtitle) + '</p>' +
+            '</div>' +
+          '</div>' +
+          '<div class="answer-box">' +
+            '<div class="answer-de">' + ui.esc(active.summaryDe) + '</div>' +
+            '<div class="answer-en">' + ui.esc(active.summaryEn) + '</div>' +
+          '</div>' +
+          ((active.keyStats && active.keyStats.length) ? (
+            '<div class="grid-4" style="gap:10px;">' +
+              active.keyStats.map(function (ks) {
+                return '<div class="card-soft" style="text-align:center;"><div style="font-family:var(--font-mono);font-size:1.05rem;font-weight:700;color:var(--cyan);">' + ui.esc(ks.value) + '</div><div class="xs muted" style="margin-top:2px;">' + ui.esc(ks.label) + '</div></div>';
+              }).join('') +
+            '</div>'
+          ) : '') +
+          (active.sections || []).map(function (sec) {
+            return '<div class="card-soft stack-sm">' +
+              '<h3 style="font-size:1.06rem;">' + ui.esc(sec.heading) + '</h3>' +
+              '<ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;color:var(--text-secondary);font-size:0.92rem;">' +
+                sec.points.map(function (pt) { return '<li>' + ui.esc(pt) + '</li>'; }).join('') +
+              '</ul>' +
+              (sec.callout ? '<div class="tip-box" style="margin-top:6px;"><span><strong>Praxis-Hinweis:</strong> ' + ui.esc(sec.callout) + '</span></div>' : '') +
+            '</div>';
+          }).join('') +
+          '<div>' +
+            '<h3 style="font-size:1.06rem;margin-bottom:10px;">Wichtige Sätze für den Pflegealltag</h3>' +
+            '<div class="stack-sm">' +
+              (active.phrases || []).map(function (ph, i) {
+                return '<div class="alt-item"><div><div style="font-weight:600;color:var(--text-primary);">' + ui.esc(ph.de) + '</div><div class="xs muted">' + ui.esc(ph.en) + '</div></div><button class="icon-btn sm" data-pw-ph="' + i + '">' + ui.icon('volume') + '</button></div>';
+              }).join('') +
+            '</div>' +
+          '</div>' +
+          '<div class="card-soft stack">' +
+            '<h3 style="font-size:1.06rem;">Schnellcheck (Quiz)</h3>' +
+            (active.quiz || []).map(function (qz, qi) {
+              var picked = pwState.quizAnswers[active.id + ':' + qi];
+              return '<div class="stack-sm">' +
+                '<div style="font-weight:600;font-size:0.94rem;">' + (qi + 1) + '. ' + ui.esc(qz.q) + '</div>' +
+                qz.options.map(function (opt, oi) {
+                  var cls = '';
+                  if (picked !== undefined) {
+                    if (oi === qz.answer) cls = 'correct';
+                    else if (oi === picked) cls = 'wrong';
+                  }
+                  return '<button class="quiz-opt ' + cls + '" data-pw-qi="' + qi + '" data-pw-oi="' + oi + '" ' + (picked !== undefined ? 'disabled' : '') + '>' +
+                    '<span class="quiz-key">' + String.fromCharCode(65 + oi) + '</span><span>' + ui.esc(opt) + '</span></button>';
+                }).join('') +
+                (picked !== undefined ? '<div class="xs secondary" style="padding:4px 8px;">' + (picked === qz.answer ? 'Richtig! ' : 'Nicht ganz: ') + ui.esc(qz.explain) + '</div>' : '') +
+              '</div>';
+            }).join('') +
+          '</div>' +
+        '</article>';
+
+      root.querySelector('#pw-back').addEventListener('click', function () { pwState.activeId = null; renderPflegewissen(root); });
+      root.querySelector('#pw-listen').addEventListener('click', function () { Audio().speak(active.title + '. ' + active.summaryDe, { label: active.title }); });
+      root.querySelector('#pw-complete').addEventListener('click', function () { Store().toggleMap('completedPw', active.id, 25, 'Pflegewissen gelernt!'); renderPflegewissen(root); });
+      root.querySelectorAll('[data-pw-ph]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var ph = active.phrases[+b.getAttribute('data-pw-ph')];
+          if (ph) Audio().speak(ph.de, { label: 'Pflegesatz' });
+        });
+      });
+      root.querySelectorAll('[data-pw-qi]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var qi = +b.getAttribute('data-pw-qi'), oi = +b.getAttribute('data-pw-oi');
+          pwState.quizAnswers[active.id + ':' + qi] = oi;
+          if (oi === active.quiz[qi].answer) Store().addXp(10, 'Richtige Quiz-Antwort!');
+          renderPflegewissen(root);
+        });
+      });
+      return;
+    }
+
+    var doneCount = list.filter(function (p) { return !!st.completedPw[p.id]; }).length;
+    root.innerHTML =
+      '<div class="section-header">' +
+        '<div><h2>Pflegewissen – Grundlagen vor dem Start</h2><p>Die 15 wichtigsten Pflegethemen verständlich auf B1–B2 erklärt – inkl. Vitalzeichen, Hygiene, Patientensicherheit, Demenz & Erste Hilfe.</p></div>' +
+        '<span class="badge badge-emerald">' + doneCount + ' / ' + list.length + ' abgeschlossen</span>' +
+      '</div>' +
+      '<div class="grid-auto">' +
+        list.map(function (pw, idx) {
+          var done = !!st.completedPw[pw.id];
+          return '<button class="card interactive" data-open-pw="' + ui.esc(pw.id) + '" style="text-align:left;display:flex;flex-direction:column;gap:10px;">' +
+            '<div class="row-between" style="width:100%;">' +
+              '<div class="stat-icon ' + (done ? 'emerald' : (idx % 3 === 1 ? 'violet' : (idx % 3 === 2 ? 'rose' : ''))) + '" style="width:42px;height:42px;border-radius:12px;">' + ui.icon(pw.icon || 'heart') + '</div>' +
+              (done ? '<span class="badge badge-emerald">' + ui.icon('check') + ' Gelesen</span>' : '<span class="badge">' + pw.readMin + ' Min</span>') +
+            '</div>' +
+            '<div><div class="xs mono muted">' + ui.esc(pw.id.toUpperCase()) + ' · ' + ui.esc(pw.level) + '</div><h3 style="font-size:1.06rem;margin-top:2px;">' + ui.esc(pw.title) + '</h3><p class="small muted" style="margin-top:4px;">' + ui.esc(pw.subtitle) + '</p></div>' +
+          '</button>';
+        }).join('') +
+      '</div>';
+
+    root.querySelectorAll('[data-open-pw]').forEach(function (card) {
+      card.addEventListener('click', function () {
+        pwState.activeId = card.getAttribute('data-open-pw');
+        renderPflegewissen(root);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+  }
+
+  window.PflegeViewsCore = {
+    renderDashboard: renderDashboard,
+    renderEmployer: function (root) { renderInterviewBank(root, 'employer'); },
+    renderSchool: function (root) { renderInterviewBank(root, 'school'); },
+    renderPflegewissen: renderPflegewissen,
+    openInterviewItem: function (mode, id) {
+      var list = mode === 'employer' ? (Data().employerQuestions || []) : (Data().schoolQuestions || []);
+      var idx = list.findIndex(function (x) { return x.id === id; });
+      if (idx !== -1) {
+        interviewState[mode].catId = 'all';
+        interviewState[mode].diff = 'all';
+        interviewState[mode].search = '';
+        interviewState[mode].onlyFav = false;
+        interviewState[mode].onlyOpen = false;
+        interviewState[mode].page = Math.floor(idx / 16) + 1;
+        interviewState[mode].openId = id;
+      }
+      window.location.hash = '#/' + mode;
+    },
+    openPwItem: function (id) {
+      pwState.activeId = id;
+      window.location.hash = '#/pflegewissen';
+    },
+    jumpShadowing: jumpShadowing
+  };
+})();
