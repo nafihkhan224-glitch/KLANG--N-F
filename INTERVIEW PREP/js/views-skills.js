@@ -440,7 +440,7 @@
         '<div class="split-reading">' +
           '<article class="card stack">' +
             '<div><div class="row"><span class="badge badge-cyan">' + ui.esc(active.cat) + '</span><span class="badge">' + ui.esc(active.level) + ' · ' + active.readMin + ' Min</span></div><h2 style="margin-top:8px;">' + ui.esc(active.title) + '</h2><div class="xs muted" style="margin-top:4px;">' + ui.esc(active.sourceNote) + '</div></div>' +
-            '<div class="reading-paper">' + (active.paragraphs || []).map(function (p) { return '<p>' + ui.esc(p) + '</p>'; }).join('') + '</div>' +
+            '<div class="reading-paper" id="rd-paper">' + (active.paragraphs || []).map(function (p) { return '<p>' + (window.KlangLexikon ? window.KlangLexikon.tokenizeSentenceHtml(p) : ui.esc(p)) + '</p>'; }).join('') + '</div>' +
             ((active.takeaways && active.takeaways.length) ? '<div class="tip-box"><span><strong>Kernaussagen:</strong> ' + active.takeaways.map(ui.esc).join(' · ') + '</span></div>' : '') +
           '</article>' +
           '<div class="stack">' +
@@ -464,7 +464,8 @@
           '</div>' +
         '</div>';
 
-      root.querySelector('#rd-back').addEventListener('click', function () { Audio().stop(); rdState.activeId = null; renderReading(root); });
+      if (window.KlangLexikon) window.KlangLexikon.bindClickableWords(root.querySelector('#rd-paper'));
+      root.querySelector('#rd-back').addEventListener('click', function () { Audio().stop(); if (window.KlangLexikon) window.KlangLexikon.closePopup(); rdState.activeId = null; renderReading(root); });
       root.querySelector('#rd-listen').addEventListener('click', function () { Audio().speak(active.paragraphs.join(' '), { label: active.title }); });
       root.querySelector('#rd-done').addEventListener('click', function () { Store().toggleMap('completedReading', active.id, 25, 'Lesetext abgeschlossen!'); renderReading(root); });
       root.querySelector('#rd-glos-t').addEventListener('click', function () { rdState.showGlossary = !rdState.showGlossary; renderReading(root); });

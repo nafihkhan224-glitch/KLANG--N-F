@@ -20,17 +20,25 @@
   }
 
   /* ===================================================================
-     1. DASHBOARD
+     1. KLANG 2.0 DASHBOARD
      =================================================================== */
   function renderDashboard(root) {
     var ui = UI(), st = Store().getState(), m = Store().getMetrics(), rank = Store().getRank();
+    var pr = st.profile || { displayName: 'KLANG Learner', avatarColor: 'cyan', cefrLevel: 'B2', dailyGoalMin: 20 };
     var d = Data();
     var empTotal = (d.employerQuestions || []).length;
     var schTotal = (d.schoolQuestions || []).length;
     var vocTotal = (d.vocabulary || []).length;
     var senTotal = (d.sentences || []).length;
     var pwTotal = (d.pflegewissen || []).length;
+    var allArts = Store().getAllArticles(false);
+    var dayNum = Math.floor(Date.now() / 86400000);
+    var recArts = allArts.length >= 2 ? [allArts[dayNum % allArts.length], allArts[(dayNum + 5) % allArts.length]] : allArts.slice(0, 2);
+
     var todayLog = Store().ensureTodayLog();
+    var today = Store().todayStr();
+    var v2Done = (st.dailyTasksV2 && st.dailyTasksV2[today]) || {};
+    var v2Count = Object.keys(v2Done).length;
     var vocabGoal = st.prefs.dailyVocabGoal || 10;
     var vocabTodayPct = Math.min(100, Math.round(((todayLog.vocab || 0) / vocabGoal) * 100));
 
@@ -39,15 +47,15 @@
     var vocPct = vocTotal ? Math.round((m.vocabMastered / vocTotal) * 100) : 0;
     var senPct = senTotal ? Math.round((m.sentencesLearned / senTotal) * 100) : 0;
     var pwPct = pwTotal ? Math.round((m.pwDone / pwTotal) * 100) : 0;
-
-    // Pick today's rotating 15-min challenge
-    var templates = (d.journey && d.journey.dailyTemplates) || [];
-    var dayIdx = Math.floor(Date.now() / 86400000) % Math.max(1, templates.length);
-    var daily = templates[dayIdx];
-
-    var greeting = new Date().getHours() < 12 ? 'Guten Morgen!' : (new Date().getHours() < 18 ? 'Guten Tag!' : 'Guten Abend!');
+    var dueWords = Store().getDueNotebookWords();
+    var initials = (pr.displayName || 'KL').trim().slice(0, 2).toUpperCase();
+    var greeting = new Date().getHours() < 12 ? 'Guten Morgen' : (new Date().getHours() < 18 ? 'Guten Tag' : 'Guten Abend');
 
     var modules = [
+      { route: 'daily', icon: 'newspaper', title: 'KLANG Daily', desc: allArts.length + ' Artikel (A1–C2) · Klickbare Wörter & Audio', badge: m.articlesRead + ' gelesen', color: 'cyan' },
+      { route: 'lexikon', icon: 'search', title: 'KLANG Lexikon', desc: Store().getAllLexikon().length + ' Lexikon + ' + vocTotal + ' Pflegewörter · Tippfehler-Suche', badge: 'A1–C2', color: 'violet' },
+      { route: 'notebook', icon: 'bookmark', title: 'Vokabelheft (SRS)', desc: 'Persönliche Sammlung · Flashcards & Spaced Repetition', badge: dueWords.length + ' fällig', color: 'emerald' },
+      { route: 'xp', icon: 'trophy', title: 'KLANG XP & Challenges', desc: 'Bronze → Conqueror · Täglich, Woche & Monat', badge: rank.title, color: 'amber' },
       { route: 'employer', icon: 'briefcase', title: 'Employer Interview', desc: empTotal + ' Fragen in 15 Kategorien · B1/B2/B2+', badge: m.empPracticed + '/' + empTotal, color: 'cyan' },
       { route: 'school', icon: 'graduation', title: 'Pflegeschule Interview', desc: schTotal + ' Schulfragen · Theorie, Lernen & Praxis', badge: m.schPracticed + '/' + schTotal, color: 'violet' },
       { route: 'pflegewissen', icon: 'heart', title: 'Pflegewissen', desc: pwTotal + ' Kernmodule inkl. Vitalzeichen & Hygiene', badge: m.pwDone + '/' + pwTotal, color: 'rose' },
@@ -55,88 +63,94 @@
       { route: 'sentences', icon: 'message', title: 'German Sentences', desc: senTotal + ' Alltag- & Pflegesätze mit Aussprache', badge: m.sentencesLearned + '/' + senTotal, color: 'cyan' },
       { route: 'speaking', icon: 'mic', title: 'Speaking Practice', desc: 'Zufallsfragen, Aufnahme, Timer & Mock-Interview', badge: m.speakingSessions + 'x geübt', color: 'amber' },
       { route: 'listening', icon: 'headphones', title: 'Listening Practice', desc: ((d.skills && d.skills.listening) || []).length + ' Dialoge mit Stimmen & Transkript', badge: m.listeningDone + ' erledigt', color: 'violet' },
-      { route: 'reading', icon: 'fileText', title: 'Reading Practice', desc: ((d.skills && d.skills.reading) || []).length + ' Artikel, Mustervertrag & Stellenanzeigen', badge: m.readingDone + ' erledigt', color: 'cyan' },
+      { route: 'reading', icon: 'fileText', title: 'Reading Practice', desc: ((d.skills && d.skills.reading) || []).length + ' Texte mit Wort-Popup & Fragen', badge: m.readingDone + ' erledigt', color: 'cyan' },
       { route: 'writing', icon: 'pen', title: 'Writing Practice', desc: ((d.skills && d.skills.writing) || []).length + ' E-Mail-, Motivations- & Doku-Aufgaben', badge: m.writingDone + ' erledigt', color: 'emerald' },
       { route: 'grammar', icon: 'layers', title: 'Grammar & Verbverbindungen', desc: '10 Grammatik-Themen & 48 Verbverbindungen', badge: m.grammarDone + '/10', color: 'violet' },
       { route: 'shadowing', icon: 'repeat', title: 'Shadowing Studio', desc: 'Chunk-Player, Sprechpausen & Vergleichsaufnahme', badge: m.shadowSessions + ' Sessions', color: 'cyan' },
-      { route: 'challenges', icon: 'trophy', title: 'Daily Challenges', desc: '15-Min-Mission, 7-Tage & 30-Tage-Plan', badge: m.thirtyDays + '/30 Tage', color: 'amber' },
       { route: 'germany', icon: 'globe', title: 'Germany Preparation', desc: 'Ausbildungsstruktur, Kultur & Checkliste', badge: m.checklistDone + ' abgehakt', color: 'emerald' }
     ];
 
     root.innerHTML =
       '<section class="hero">' +
         '<div class="hero-content">' +
-          '<span class="hero-eyebrow">' + ui.icon('sparkles') + ' ' + greeting + ' · KLANG – German Nursing Ausbildung Academy</span>' +
-          '<h2>Bereit für dein <span class="gradient-text">Vorstellungsgespräch in Deutschland</span>?</h2>' +
-          '<p class="hero-tagline">Learn Together. Grow Together. Build Your Future in Germany.</p>' +
-          '<p>Willkommen bei <strong>KLANG</strong> – deiner interaktiven Academy für Arbeitgeber- und Pflegeschul-Interviews, medizinisches Deutsch, Shadowing, Hör- & Lesetraining und fundiertes Pflegewissen.</p>' +
+          '<div class="row" style="gap:8px;margin-bottom:10px;">' +
+            '<a href="#/profile" class="hero-eyebrow" style="margin-bottom:0;text-decoration:none;">' + ui.icon('sparkles') + ' ' + greeting + ', ' + ui.esc(pr.displayName) + '!</a>' +
+            ui.rankBadgeHTML(rank) +
+            '<span class="cefr-pill cefr-' + ui.esc(pr.cefrLevel || 'B2') + '">CEFR ' + ui.esc(pr.cefrLevel || 'B2') + '</span>' +
+          '</div>' +
+          '<h2>Willkommen bei <span class="gradient-text">KLANG 2.0</span></h2>' +
+          '<p class="hero-tagline">Learn Together. Grow Together. Build Your Future.</p>' +
+          '<p>Deine Plattform für <strong>KLANG Daily</strong> (interaktive Artikel mit Wort-Popup), <strong>KLANG Lexikon</strong>, Spaced-Repetition-Vokabelheft, <strong>300+ Nursing-Interviewfragen</strong> und echtes XP-Ranking von Bronze bis Conqueror.</p>' +
           '<div class="row">' +
-            '<a href="#/employer" class="btn btn-primary">' + ui.icon('briefcase') + ' Interview starten</a>' +
-            '<a href="#/shadowing" class="btn">' + ui.icon('repeat') + ' Shadowing Studio</a>' +
-            '<a href="#/speaking" class="btn">' + ui.icon('mic') + ' Mock-Interview</a>' +
+            '<a href="#/daily" class="btn btn-primary">' + ui.icon('newspaper') + ' KLANG Daily lesen</a>' +
+            '<a href="#/lexikon" class="btn">' + ui.icon('search') + ' Lexikon öffnen</a>' +
+            '<a href="#/employer" class="btn">' + ui.icon('briefcase') + ' Interview (300)</a>' +
           '</div>' +
           '<div class="hero-byline">Created with care by <strong>Nafihkhan &amp; Fidha</strong> · <a href="#/about" style="color:var(--cyan);text-decoration:none;font-weight:600;">About Us →</a></div>' +
         '</div>' +
         '<div class="hero-visual">' +
-          ui.mascotHTML('Klick mich für Motivation!') +
+          ui.mascotHTML('Learn Together. Grow Together!') +
+        '</div>' +
+      '</section>' +
+
+      '<!-- Student XP & Quick Stats -->' +
+      '<section class="card" style="margin-bottom:18px;padding:18px 20px;">' +
+        '<div class="row-between" style="gap:16px;">' +
+          '<div class="row" style="gap:14px;">' +
+            '<a href="#/profile" class="profile-avatar avatar-' + ui.esc(pr.avatarColor || 'cyan') + '" style="width:52px;height:52px;border-radius:16px;font-size:1.25rem;text-decoration:none;">' + ui.esc(initials) + '</a>' +
+            '<div>' +
+              '<div class="row" style="gap:8px;"><strong style="font-size:1.05rem;">' + ui.esc(pr.displayName) + '</strong><span class="badge badge-cyan">' + ui.esc(pr.subscriptionTier || 'Free Preview') + '</span></div>' +
+              '<div class="xs muted" style="margin-top:2px;">Rang: <strong>' + ui.esc(rank.title) + '</strong> · ' + (rank.xpToNext > 0 ? ('Noch ' + rank.xpToNext + ' XP bis ' + ui.esc(rank.nextName)) : 'Maximalrang erreicht!') + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div style="flex:1;min-width:200px;max-width:400px;">' +
+            '<div class="row-between xs mono" style="margin-bottom:5px;"><span>' + st.xp + ' XP</span><span>' + rank.progressPct + '% → ' + ui.esc(rank.nextName) + '</span></div>' +
+            '<div class="progress-track" style="height:10px;"><div class="progress-fill" style="width:' + rank.progressPct + '%"></div></div>' +
+          '</div>' +
+          '<a href="#/xp" class="btn sm btn-primary">' + ui.icon('trophy') + ' XP &amp; Ränge</a>' +
         '</div>' +
       '</section>' +
 
       '<section class="grid-4" style="margin-bottom:18px;">' +
-        '<div class="card stat-card"><div class="stat-icon">' + ui.icon('sparkles') + '</div><div><div class="stat-value">' + st.xp + ' XP</div><div class="stat-label">Level ' + rank.level + ' · ' + ui.esc(rank.title) + '</div></div></div>' +
-        '<div class="card stat-card"><div class="stat-icon amber">' + ui.icon('flame') + '</div><div><div class="stat-value">' + st.streak + ' ' + (st.streak === 1 ? 'Tag' : 'Tage') + '</div><div class="stat-label">Aktive Lernserie (Streak)</div></div></div>' +
-        '<div class="card stat-card"><div class="stat-icon emerald">' + ui.icon('check') + '</div><div><div class="stat-value">' + m.totalPracticed + ' / ' + (empTotal + schTotal) + '</div><div class="stat-label">Interviewfragen geübt</div></div></div>' +
-        '<div class="card stat-card"><div class="stat-icon violet">' + ui.icon('bookmark') + '</div><div><div class="stat-value">' + m.bookmarks + '</div><div class="stat-label">Gespeicherte Favoriten</div></div></div>' +
+        '<div class="card stat-card"><div class="stat-icon amber">' + ui.icon('flame') + '</div><div><div class="stat-value">' + st.streak + ' ' + (st.streak === 1 ? 'Tag' : 'Tage') + '</div><div class="stat-label">Lernserie (Best: ' + (st.bestStreak || st.streak) + ')</div></div></div>' +
+        '<div class="card stat-card"><div class="stat-icon">' + ui.icon('newspaper') + '</div><div><div class="stat-value">' + m.articlesRead + ' / ' + allArts.length + '</div><div class="stat-label">Artikel abgeschlossen</div></div></div>' +
+        '<div class="card stat-card"><div class="stat-icon emerald">' + ui.icon('bookmark') + '</div><div><div class="stat-value">' + m.notebookCount + '</div><div class="stat-label">Gespeicherte Vokabeln (' + dueWords.length + ' fällig)</div></div></div>' +
+        '<div class="card stat-card"><div class="stat-icon violet">' + ui.icon('check') + '</div><div><div class="stat-value">' + v2Count + ' / 12</div><div class="stat-label">Tägliche Aufgaben heute</div></div></div>' +
       '</section>' +
 
       '<section class="grid-2" style="margin-bottom:20px;">' +
-        '<div class="card">' +
-          '<div class="row-between" style="margin-bottom:14px;">' +
-            '<div><h3>Dein Lernfortschritt</h3><p class="small muted">Gesamtübersicht aller Kernbereiche</p></div>' +
-            '<span class="badge badge-cyan">Heute: +' + (todayLog.xp || 0) + ' XP</span>' +
-          '</div>' +
-          '<div class="grid-2" style="gap:12px;">' +
-            '<div class="card-soft row" style="gap:12px;flex-wrap:nowrap;">' + ui.progressRing(empPct, 'var(--cyan)', 'Employer Interview') + '<div><div style="font-weight:700;font-size:0.9rem;">Arbeitgeber</div><div class="xs muted">' + m.empPracticed + ' von ' + empTotal + ' geübt</div></div></div>' +
-            '<div class="card-soft row" style="gap:12px;flex-wrap:nowrap;">' + ui.progressRing(schPct, 'var(--violet)', 'Pflegeschule') + '<div><div style="font-weight:700;font-size:0.9rem;">Pflegeschule</div><div class="xs muted">' + m.schPracticed + ' von ' + schTotal + ' geübt</div></div></div>' +
-            '<div class="card-soft row" style="gap:12px;flex-wrap:nowrap;">' + ui.progressRing(vocPct, 'var(--emerald)', 'Vokabeln') + '<div><div style="font-weight:700;font-size:0.9rem;">Vokabeln</div><div class="xs muted">' + m.vocabMastered + ' von ' + vocTotal + ' gemeistert</div></div></div>' +
-            '<div class="card-soft row" style="gap:12px;flex-wrap:nowrap;">' + ui.progressRing(senPct, 'var(--amber)', 'Sätze') + '<div><div style="font-weight:700;font-size:0.9rem;">Sätze</div><div class="xs muted">' + m.sentencesLearned + ' von ' + senTotal + ' gelernt</div></div></div>' +
-          '</div>' +
-          '<div style="margin-top:14px;">' +
-            '<div class="row-between xs muted" style="margin-bottom:5px;"><span>Heutiges Vokabelziel</span><span>' + (todayLog.vocab || 0) + ' / ' + vocabGoal + ' Wörter</span></div>' +
-            '<div class="progress-track"><div class="progress-fill emerald" style="width:' + vocabTodayPct + '%"></div></div>' +
-            '<div class="row-between xs muted" style="margin:10px 0 5px;"><span>Pflegewissen</span><span>' + m.pwDone + ' / ' + pwTotal + ' Themen</span></div>' +
-            '<div class="progress-track"><div class="progress-fill" style="width:' + pwPct + '%"></div></div>' +
+        '<div class="card stack">' +
+          '<div class="row-between"><div><h3>2 Lese-Empfehlungen heute</h3><p class="xs muted">KLANG Daily · Klicke jedes Wort im Artikel für sofortige Hilfe</p></div><a href="#/daily" class="btn sm">Alle Artikel</a></div>' +
+          '<div class="stack-sm">' +
+            recArts.map(function (a) {
+              return '<button class="card-soft interactive" data-dash-art="' + ui.esc(a.id) + '" style="text-align:left;width:100%;border:1px solid var(--glass-border);cursor:pointer;">' +
+                '<div class="row-between" style="margin-bottom:4px;"><span class="cefr-pill cefr-' + ui.esc(a.cefr) + '">' + ui.esc(a.cefr) + '</span><span class="xs muted">' + ui.esc(a.category) + ' · ' + (a.readMin || 3) + ' Min</span></div>' +
+                '<div style="font-weight:700;font-size:0.96rem;color:var(--text-primary);">' + ui.esc(a.headline) + '</div>' +
+                '<div class="xs muted" style="margin-top:3px;">' + ui.esc(a.summaryEn) + '</div>' +
+              '</button>';
+            }).join('') +
           '</div>' +
         '</div>' +
 
-        '<div class="card">' +
-          '<div class="row-between" style="margin-bottom:12px;">' +
-            '<div><h3>Tägliche 15-Min-Mission</h3><p class="small muted">' + (daily ? ui.esc(daily.theme) : 'Kompakt & effektiv') + '</p></div>' +
-            '<a href="#/challenges" class="btn sm">Alle Challenges</a>' +
+        '<div class="card stack">' +
+          '<div class="row-between"><div><h3>Statistiken &amp; Tagesziele</h3><p class="xs muted">Heute: +' + (todayLog.xp || 0) + ' XP · Ziel: ' + (pr.dailyGoalMin || 20) + ' Min/Tag</p></div><a href="#/xp" class="btn sm">Challenges</a></div>' +
+          '<div class="grid-2" style="gap:10px;">' +
+            '<div class="card-soft row" style="gap:10px;flex-wrap:nowrap;">' + ui.progressRing(empPct, 'var(--cyan)', 'Employer') + '<div><div style="font-weight:700;font-size:0.86rem;">Arbeitgeber</div><div class="xs muted">' + m.empPracticed + '/' + empTotal + '</div></div></div>' +
+            '<div class="card-soft row" style="gap:10px;flex-wrap:nowrap;">' + ui.progressRing(schPct, 'var(--violet)', 'Pflegeschule') + '<div><div style="font-weight:700;font-size:0.86rem;">Pflegeschule</div><div class="xs muted">' + m.schPracticed + '/' + schTotal + '</div></div></div>' +
+            '<div class="card-soft row" style="gap:10px;flex-wrap:nowrap;">' + ui.progressRing(vocPct, 'var(--emerald)', 'Vokabeln') + '<div><div style="font-weight:700;font-size:0.86rem;">Pflege-Vok.</div><div class="xs muted">' + m.vocabMastered + '/' + vocTotal + '</div></div></div>' +
+            '<div class="card-soft row" style="gap:10px;flex-wrap:nowrap;">' + ui.progressRing(senPct, 'var(--amber)', 'Sätze') + '<div><div style="font-weight:700;font-size:0.86rem;">Sätze</div><div class="xs muted">' + m.sentencesLearned + '/' + senTotal + '</div></div></div>' +
           '</div>' +
-          '<div class="stack-sm">' +
-            (daily ? daily.tasks.map(function (t) {
-              var key = Store().todayStr() + ':' + daily.id + ':' + t.id;
-              var done = (todayLog.tasks || []).indexOf(key) !== -1;
-              return '<div class="check-row ' + (done ? 'done' : '') + '" data-dash-task="' + ui.esc(key) + '" data-task-xp="' + t.xp + '">' +
-                '<div class="check-box">' + ui.icon('check') + '</div>' +
-                '<div style="flex:1;min-width:0;">' +
-                  '<div class="row-between"><span class="check-title" style="font-weight:600;font-size:0.88rem;">' + ui.esc(t.title) + '</span><span class="badge badge-amber">' + t.min + ' Min · +' + t.xp + ' XP</span></div>' +
-                  '<div class="xs muted" style="margin-top:2px;">' + ui.esc(t.desc) + '</div>' +
-                '</div>' +
-                '<a href="#/' + t.route + '" class="btn sm btn-ghost" data-stop-prop="true" title="Bereich öffnen">' + ui.icon('chevronRight') + '</a>' +
-              '</div>';
-            }).join('') : '<div class="empty-hint">Keine Tagesaufgabe geladen.</div>') +
-          '</div>' +
-          '<div class="card-soft row-between" style="margin-top:12px;">' +
-            '<span class="small secondary">Tipp: Höre eine Antwort laut an und sprich sie im Shadowing Studio nach.</span>' +
-            '<button class="btn sm" id="btn-dash-random-q">' + ui.icon('shuffle') + ' Zufallsfrage</button>' +
+          '<div>' +
+            '<div class="row-between xs muted" style="margin-bottom:4px;"><span>Heutiges Vokabelziel</span><span>' + (todayLog.vocab || 0) + ' / ' + vocabGoal + ' Wörter</span></div>' +
+            '<div class="progress-track"><div class="progress-fill emerald" style="width:' + vocabTodayPct + '%"></div></div>' +
+            '<div class="row-between xs muted" style="margin:9px 0 4px;"><span>Pflegewissen</span><span>' + m.pwDone + ' / ' + pwTotal + ' Themen</span></div>' +
+            '<div class="progress-track"><div class="progress-fill" style="width:' + pwPct + '%"></div></div>' +
           '</div>' +
         '</div>' +
       '</section>' +
 
       '<section>' +
-        '<div class="section-header"><div><h2>Alle Lernmodule</h2><p>Wähle einen Bereich und baue Schritt für Schritt sicheres, natürliches Pflege-Deutsch auf.</p></div></div>' +
+        '<div class="section-header"><div><h2>Alle Lernmodule</h2><p>KLANG 2.0 vereint News-Reader, Smart-Lexikon, SRS-Vokabelheft, Gaming-XP und alle Pflege- &amp; Interview-Module.</p></div><button class="btn sm" id="btn-dash-random-q">' + ui.icon('shuffle') + ' Zufallsfrage</button></div>' +
         '<div class="grid-auto">' +
           modules.map(function (mod) {
             return '<a href="#/' + mod.route + '" class="card interactive" style="text-decoration:none;display:flex;flex-direction:column;gap:10px;">' +
@@ -144,7 +158,7 @@
                 '<div class="stat-icon ' + (mod.color === 'cyan' ? '' : mod.color) + '" style="width:40px;height:40px;border-radius:12px;">' + ui.icon(mod.icon) + '</div>' +
                 '<span class="badge badge-' + mod.color + '">' + ui.esc(mod.badge) + '</span>' +
               '</div>' +
-              '<div><h3 style="font-size:1.05rem;">' + ui.esc(mod.title) + '</h3><p class="small muted" style="margin-top:3px;">' + ui.esc(mod.desc) + '</p></div>' +
+              '<div><h3 style="font-size:1.03rem;">' + ui.esc(mod.title) + '</h3><p class="small muted" style="margin-top:3px;">' + ui.esc(mod.desc) + '</p></div>' +
             '</a>';
           }).join('') +
         '</div>' +
@@ -158,31 +172,17 @@
           '</div>' +
           '<div>' +
             '<div class="xs" style="font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--cyan);">KLANG · Created by Nafihkhan &amp; Fidha</div>' +
-            '<div style="font-family:var(--font-display);font-size:1.04rem;font-weight:600;margin-top:2px;">Learn Together. Grow Together. Build Your Future in Germany.</div>' +
-            '<div class="xs muted" style="margin-top:2px;">Mit Sorgfalt entwickelt für internationale Lernende auf dem Weg in die Pflegeausbildung.</div>' +
+            '<div style="font-family:var(--font-display);font-size:1.04rem;font-weight:600;margin-top:2px;">Learn Together. Grow Together. Build Your Future.</div>' +
+            '<div class="xs muted" style="margin-top:2px;">Mit Sorgfalt entwickelt für internationale Deutschlernende und angehende Pflegefachkräfte.</div>' +
           '</div>' +
         '</div>' +
-        '<a href="#/about" class="btn sm">' + ui.icon('heart') + ' About Us →</a>' +
+        '<div class="row"><a href="#/about" class="btn sm">' + ui.icon('heart') + ' About Us →</a><a href="#/admin" class="btn sm btn-ghost">' + ui.icon('lock') + ' Admin</a></div>' +
       '</section>';
 
     ui.bindMascot(root);
-    root.querySelectorAll('[data-stop-prop]').forEach(function (a) {
-      a.addEventListener('click', function (e) { e.stopPropagation(); });
-    });
-    root.querySelectorAll('[data-dash-task]').forEach(function (row) {
-      row.addEventListener('click', function () {
-        var key = row.getAttribute('data-dash-task');
-        var xp = parseInt(row.getAttribute('data-task-xp'), 10) || 20;
-        var log = Store().ensureTodayLog();
-        if (log.tasks.indexOf(key) === -1) {
-          log.tasks.push(key);
-          Store().addXp(xp, 'Tagesmission erledigt!');
-          ui.celebrate();
-        } else {
-          log.tasks = log.tasks.filter(function (x) { return x !== key; });
-          Store().save();
-        }
-        renderDashboard(root);
+    root.querySelectorAll('[data-dash-art]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (window.KlangViewsNews) window.KlangViewsNews.openArticle(btn.getAttribute('data-dash-art'));
       });
     });
     var rndBtn = root.querySelector('#btn-dash-random-q');

@@ -94,8 +94,8 @@
   }
 
   function cycleRate() {
-    var rates = [0.7, 0.85, 0.95, 1.05, 1.2];
-    var idx = rates.findIndex(function (r) { return Math.abs(r - currentRate) < 0.04; });
+    var rates = [0.75, 1.0, 1.25, 1.5];
+    var idx = rates.findIndex(function (r) { return Math.abs(r - currentRate) < 0.08; });
     currentRate = rates[(idx + 1) % rates.length];
     if (window.PflegeStore) window.PflegeStore.setPref('speechRate', currentRate);
     updateUI();
@@ -283,12 +283,27 @@
     return !!(mediaRecorder && mediaRecorder.state === 'recording');
   }
 
+  // Read individual sentence cleanly with live callback
+  function speakSentenceList(sentences, opts) {
+    opts = opts || {};
+    var items = sentences.map(function (text, i) {
+      return { text: text, rate: opts.rate || currentRate || 1.0, pauseMs: opts.pauseMs || 280, label: (opts.label || 'Artikel') + ' · Satz ' + (i + 1) + '/' + sentences.length };
+    });
+    playSequence(items, {
+      startIndex: opts.startIndex || 0,
+      rate: opts.rate || currentRate || 1.0,
+      onItemStart: opts.onItemStart,
+      onComplete: opts.onComplete
+    });
+  }
+
   window.PflegeAudio = {
     isTtsSupported: function () { return !!synth; },
     isRecordingSupported: isRecordingSupported,
     getGermanVoices: getGermanVoices,
     speak: speak,
     playSequence: playSequence,
+    speakSentenceList: speakSentenceList,
     splitSentences: splitSentences,
     stop: stop,
     togglePause: togglePause,

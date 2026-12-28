@@ -1,12 +1,23 @@
-# KLANG – German Nursing Ausbildung Academy
+# KLANG 2.0 – Futuristic Gamified German Learning Platform
 
-> **"Learn Together. Grow Together. Build Your Future in Germany."**
+> **"Learn Together. Grow Together. Build Your Future."**
 >
 > **Created with care by Nafihkhan & Fidha ❤️**
 
-A modern, futuristic, zero-build-step interactive educational web application built for international learners preparing for the **generalistische Pflegeausbildung (Pflegefachfrau / Pflegefachmann)** in Germany.
+KLANG 2.0 expands the German Nursing Ausbildung Academy into a complete, zero-build-step gamified German learning ecosystem compatible with **GitHub Pages** and local browsing.
 
-## Features (14 Learning Modules + About Us)
+## What's New in KLANG 2.0
+
+- **KLANG Daily (`#/daily`)** – 12 curated German learning articles covering all 12 requested categories across **A1–C2** (2 per CEFR level), with honest editorial attribution (no fabricated news/dates), optional CORS-safe live news endpoint integration, save article, reading & listening comprehension quizzes, and automatic sentence-by-sentence audio (`0.75x`, `1x`, `1.25x`, `1.5x`).
+- **Interactive Click-Any-Word Vocabulary Popup** – Tap or click any German word inside KLANG Daily articles or Reading Practice texts to open a floating glass popover (bottom sheet on mobile) with meaning, CEFR, part of speech, synonyms/antonyms, examples, pronunciation audio, Save to Notebook, and DWDS/Wiktionary links.
+- **KLANG Lexikon (`#/lexikon`)** – Smart German dictionary combining structured multi-POS entries (nouns, verbs, adjectives, adverbs, prepositions, conjunctions, pronouns) and the 330 Pflege vocabulary entries with autocomplete, umlaut normalization (`ae`/`oe`/`ue`/`ss`), and Levenshtein typo tolerance.
+- **Personal Vocabulary Notebook (`#/notebook`)** – Save words from anywhere, organize by CEFR/topic, add custom words, study with flashcards, quizzes, and **SM-2 spaced repetition**.
+- **KLANG XP & Competitive Ranks (`#/xp`)** – 7 ranks (**Bronze → Silver → Gold → Platinum → Diamond → Master → Conqueror**), rank-up celebration overlay, idempotent **anti-farming XP claims**, daily/weekly/monthly tasks across Reading, Listening, Speaking & Writing, learning history, and an honest local rank comparison board.
+- **Student Profile (`#/profile`)** – Custom display name, avatar color, CEFR level, daily goal, saved articles, stats, and subscription status preview.
+- **Admin Dashboard for Nafihkhan & Fidha (`#/admin`)** – Local CMS preview to publish/edit/delete articles, review/add Lexikon entries, create custom daily challenges, edit live XP rules & rank thresholds, toggle Plus preview flags, configure a public live news endpoint, and export JSON backups. (See [docs/BACKEND_ARCHITECTURE.md](docs/BACKEND_ARCHITECTURE.md) for server-side auth & DB deployment.)
+- **Mobile Bottom Navigation** – Thumb-friendly mobile tab bar (`Home`, `Daily`, `Lexikon`, `XP`, `Menü`).
+
+All original KLANG Nursing & Interview modules (**200 Employer Qs, 100 Pflegeschule Qs, 15 Pflegewissen topics, 330 Medical Vocabulary terms, 198 German Sentences, Grammar & 48 Verbverbindungen, Speaking/Listening/Reading/Writing, Shadowing Studio, 30-Day Plan & Weekly Tests, Germany Preparation, and About Us**) are 100% preserved.
 
 1. **Dashboard** – Personalized learning hub with XP/level progression, active streak, progress rings, daily 15-minute mission, random question drill, and interactive mascot companion.
 2. **Employer Interview (`Arbeitgeber-Vorstellungsgespräch`)** – ~200 distinct interview questions across 15 categories. Each question includes genuinely distinct **B1**, **B2**, and **B2+** model answers, matching English translations, 2 alternative variations, key vocabulary, coaching tips, personal note storage, audio TTS, and one-click Shadowing Studio launch.

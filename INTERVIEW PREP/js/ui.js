@@ -41,12 +41,18 @@
     upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
     shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-    info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+    newspaper: '<path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    plus: '<path d="M12 5v14"/><path d="M5 12h14"/>',
+    trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+    refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>'
   };
 
   function icon(name, cls) {
     var inner = ICONS[name] || ICONS.sparkles;
-    return '<svg class="' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
+    return '<svg class="' + (cls || '') + '" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
   }
 
   function esc(str) {
@@ -185,6 +191,30 @@
     });
   }
 
+  function rankBadgeHTML(rank) {
+    if (!rank) return '';
+    return '<span class="rank-badge rank-' + esc(rank.id || 'bronze') + '">' + icon(rank.icon || 'shield') + ' ' + esc(rank.title || 'Bronze') + '</span>';
+  }
+
+  function showRankUp(prevRank, newRank) {
+    celebrate();
+    var old = document.querySelector('.rankup-overlay');
+    if (old) old.remove();
+    var ov = document.createElement('div');
+    ov.className = 'rankup-overlay';
+    ov.innerHTML =
+      '<div class="rankup-card">' +
+        '<div class="xs mono" style="color:var(--cyan);letter-spacing:0.14em;text-transform:uppercase;font-weight:700;">Rank Up!</div>' +
+        '<div style="margin:14px 0 8px;">' + rankBadgeHTML(newRank) + '</div>' +
+        '<h2>' + esc(newRank.title) + ' erreicht!</h2>' +
+        '<p>Du bist von <strong>' + esc(prevRank.title) + '</strong> auf <strong>' + esc(newRank.title) + '</strong> aufgestiegen. Weiter so!</p>' +
+        '<button class="btn btn-primary lg" id="ru-ok">Weiter lernen</button>' +
+      '</div>';
+    document.body.appendChild(ov);
+    ov.querySelector('#ru-ok').addEventListener('click', function () { ov.remove(); });
+    ov.addEventListener('click', function (e) { if (e.target === ov) ov.remove(); });
+  }
+
   window.PflegeUI = {
     icon: icon,
     esc: esc,
@@ -192,6 +222,8 @@
     celebrate: celebrate,
     progressRing: progressRing,
     mascotHTML: mascotHTML,
+    rankBadgeHTML: rankBadgeHTML,
+    showRankUp: showRankUp,
     openModal: openModal,
     closeModal: closeModal,
     articleSpan: articleSpan,

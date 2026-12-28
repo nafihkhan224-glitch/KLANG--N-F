@@ -6,35 +6,46 @@
     {
       label: 'Übersicht',
       items: [
-        { id: 'dashboard', label: 'Dashboard', icon: 'home', kicker: 'Dein Lernzentrum' }
+        { id: 'dashboard', label: 'Dashboard', icon: 'home', kicker: 'KLANG 2.0 Lernzentrum' }
       ]
     },
     {
-      label: 'Interview & Pflege',
+      label: 'KLANG 2.0 Core',
+      items: [
+        { id: 'daily', label: 'KLANG Daily', icon: 'newspaper', kicker: 'Deutsche Artikel & News', countFn: function () { return store().getAllArticles(false).length; } },
+        { id: 'lexikon', label: 'KLANG Lexikon', icon: 'search', kicker: 'Smartes Wörterbuch', countFn: function () { return window.KlangLexikon ? window.KlangLexikon.buildUnifiedIndex().length : 0; } },
+        { id: 'notebook', label: 'Vokabelheft (SRS)', icon: 'bookmark', kicker: 'Spaced Repetition', countFn: function () { return store().getState().notebook.length; } },
+        { id: 'xp', label: 'KLANG XP & Challenges', icon: 'trophy', kicker: 'Ränge & Missionen' }
+      ]
+    },
+    {
+      label: 'Pflege & Interview',
       items: [
         { id: 'employer', label: 'Employer Interview', icon: 'briefcase', kicker: 'Arbeitgeber-Gespräch', countFn: function (d) { return (d.employerQuestions || []).length; } },
         { id: 'school', label: 'Pflegeschule Interview', icon: 'graduation', kicker: 'Schul-Aufnahmegespräch', countFn: function (d) { return (d.schoolQuestions || []).length; } },
-        { id: 'pflegewissen', label: 'Pflegewissen', icon: 'heart', kicker: 'Fachliche Grundlagen', countFn: function (d) { return (d.pflegewissen || []).length; } }
+        { id: 'pflegewissen', label: 'Pflegewissen', icon: 'heart', kicker: 'Fachliche Grundlagen', countFn: function (d) { return (d.pflegewissen || []).length; } },
+        { id: 'vocabulary', label: 'Medical Vocabulary', icon: 'book', kicker: 'Fachwortschatz', countFn: function (d) { return (d.vocabulary || []).length; } },
+        { id: 'sentences', label: 'German Sentences', icon: 'message', kicker: 'Sätze im Kontext', countFn: function (d) { return (d.sentences || []).length; } }
       ]
     },
     {
-      label: 'Sprache & Training',
+      label: 'Training & Praxis',
       items: [
-        { id: 'vocabulary', label: 'Medical Vocabulary', icon: 'book', kicker: 'Fachwortschatz', countFn: function (d) { return (d.vocabulary || []).length; } },
-        { id: 'sentences', label: 'German Sentences', icon: 'message', kicker: 'Sätze im Kontext', countFn: function (d) { return (d.sentences || []).length; } },
         { id: 'speaking', label: 'Speaking Practice', icon: 'mic', kicker: 'Sprechen & Simulation' },
         { id: 'listening', label: 'Listening Practice', icon: 'headphones', kicker: 'Hörverstehen' },
         { id: 'reading', label: 'Reading Practice', icon: 'fileText', kicker: 'Leseverstehen' },
         { id: 'writing', label: 'Writing Practice', icon: 'pen', kicker: 'Schreibwerkstatt' },
         { id: 'grammar', label: 'Grammar & Verbverbindungen', icon: 'layers', kicker: 'Grammatik im Interview' },
-        { id: 'shadowing', label: 'Shadowing Studio', icon: 'repeat', kicker: 'Aussprache & Fluss' }
+        { id: 'shadowing', label: 'Shadowing Studio', icon: 'repeat', kicker: 'Aussprache & Fluss' },
+        { id: 'challenges', label: '30-Tage-Plan & Tests', icon: 'star', kicker: 'Prüfungstraining' },
+        { id: 'germany', label: 'Germany Preparation', icon: 'globe', kicker: 'Ausbildung & Alltag' }
       ]
     },
     {
-      label: 'Praxis & Weg',
+      label: 'Account & Studio',
       items: [
-        { id: 'challenges', label: 'Daily Challenges', icon: 'trophy', kicker: 'XP & Lernpläne' },
-        { id: 'germany', label: 'Germany Preparation', icon: 'globe', kicker: 'Ausbildung & Alltag' },
+        { id: 'profile', label: 'Mein Profil', icon: 'user', kicker: 'Konto & Ziele' },
+        { id: 'admin', label: 'Admin (N&F)', icon: 'lock', kicker: 'CMS Vorschau' },
         { id: 'about', label: 'About Us · KLANG', icon: 'heart', kicker: 'Nafihkhan & Fidha' }
       ]
     }
@@ -103,6 +114,7 @@
     if (!FLAT_ROUTES[hash]) hash = 'dashboard';
     currentRoute = hash;
     if (window.PflegeViewsSkills && window.PflegeViewsSkills.stopTimers) window.PflegeViewsSkills.stopTimers();
+    if (window.KlangLexikon && window.KlangLexikon.closePopup) window.KlangLexikon.closePopup();
 
     var info = FLAT_ROUTES[hash];
     document.getElementById('topbar-title').textContent = info.label;
@@ -111,16 +123,25 @@
     renderSidebar();
     updateChrome();
     closeMobileSidebar();
+    document.querySelectorAll('#mobile-bottom-nav [data-mbn]').forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-mbn') === hash);
+    });
 
     var root = document.getElementById('view-root');
-    // Re-trigger gentle entrance animation
     root.style.animation = 'none';
     void root.offsetWidth;
     root.style.animation = '';
 
     var vc = window.PflegeViewsCore, vl = window.PflegeViewsLang, vs = window.PflegeViewsSkills, vj = window.PflegeViewsJourney;
+    var vn = window.KlangViewsNews, vx = window.KlangViewsLexikon, vh = window.KlangViewsHub;
     switch (hash) {
       case 'dashboard': vc.renderDashboard(root); break;
+      case 'daily': vn.renderDaily(root); break;
+      case 'lexikon': vx.renderLexikon(root); break;
+      case 'notebook': vx.renderNotebook(root); break;
+      case 'xp': vh.renderXpHub(root); break;
+      case 'profile': vh.renderProfile(root); break;
+      case 'admin': vh.renderAdmin(root); break;
       case 'employer': vc.renderEmployer(root); break;
       case 'school': vc.renderSchool(root); break;
       case 'pflegewissen': vc.renderPflegewissen(root); break;
@@ -155,8 +176,8 @@
   }
   function renderSearchChips() {
     var scopes = [
-      ['all', 'Alle'], ['employer', 'Employer'], ['school', 'Pflegeschule'],
-      ['vocab', 'Vokabeln'], ['sentences', 'Sätze'], ['pw', 'Pflegewissen'], ['grammar', 'Grammatik']
+      ['all', 'Alle'], ['daily', 'Daily News'], ['lexikon', 'Lexikon'], ['employer', 'Employer'], ['school', 'Pflegeschule'],
+      ['vocab', 'Pflege-Vok.'], ['sentences', 'Sätze'], ['pw', 'Pflegewissen'], ['grammar', 'Grammatik']
     ];
     var wrap = document.getElementById('search-filter-chips');
     wrap.innerHTML = scopes.map(function (sc) {
@@ -178,6 +199,16 @@
       return;
     }
     var d = data(), hits = [];
+    if (searchScope === 'all' || searchScope === 'daily') {
+      store().getAllArticles(false).forEach(function (x) {
+        if ((x.headline + ' ' + x.summaryEn + ' ' + x.category).toLowerCase().indexOf(q) !== -1) hits.push({ kind: 'Daily', color: 'cyan', title: x.headline, sub: x.cefr + ' · ' + x.category, action: function () { window.KlangViewsNews.openArticle(x.id); } });
+      });
+    }
+    if (searchScope === 'all' || searchScope === 'lexikon') {
+      (window.KlangLexikon ? window.KlangLexikon.searchLexikon(q).results.slice(0, 8) : []).forEach(function (x) {
+        hits.push({ kind: 'Lexikon', color: 'violet', title: (x.display || x.word) + ' (' + x.en + ')', sub: x.cefr + ' · ' + x.pos, action: function () { window.location.hash = '#/lexikon'; } });
+      });
+    }
     if (searchScope === 'all' || searchScope === 'employer') {
       (d.employerQuestions || []).forEach(function (x) {
         if ((x.q + ' ' + x.qEn + ' ' + x.cat + ' ' + x.b2).toLowerCase().indexOf(q) !== -1) hits.push({ kind: 'Employer', color: 'cyan', title: x.q, sub: x.cat + ' · ' + x.qEn, action: function () { window.PflegeViewsCore.openInterviewItem('employer', x.id); } });
@@ -351,6 +382,12 @@
     });
     document.getElementById('sidebar-close-btn').addEventListener('click', closeMobileSidebar);
     document.getElementById('sidebar-backdrop').addEventListener('click', closeMobileSidebar);
+    var mbnMenu = document.getElementById('mbn-menu-btn');
+    if (mbnMenu) mbnMenu.addEventListener('click', function () {
+      document.getElementById('sidebar').classList.add('open');
+      document.getElementById('sidebar-backdrop').classList.add('open');
+      document.getElementById('mobile-menu-btn').setAttribute('aria-expanded', 'true');
+    });
 
     // Topbar controls
     document.getElementById('btn-theme-toggle').addEventListener('click', function () {
@@ -393,6 +430,7 @@
         e.preventDefault();
         openSearch();
       } else if (e.key === 'Escape') {
+        if (window.KlangLexikon && window.KlangLexikon.closePopup) window.KlangLexikon.closePopup();
         closeSearch();
         ui().closeModal();
         closeMobileSidebar();

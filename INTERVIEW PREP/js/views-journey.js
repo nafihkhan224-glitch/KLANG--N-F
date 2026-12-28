@@ -260,7 +260,7 @@
         '<div class="hero-content">' +
           '<span class="hero-eyebrow">' + ui.icon('heart') + ' About KLANG · Created by Nafihkhan &amp; Fidha</span>' +
           '<h2>Die Geschichte hinter <span class="gradient-text">KLANG</span></h2>' +
-          '<p class="hero-tagline">Learn Together. Grow Together. Build Your Future in Germany.</p>' +
+          '<p class="hero-tagline">Learn Together. Grow Together. Build Your Future.</p>' +
           '<p>Das deutsche Wort <strong>„Klang“</strong> steht für Stimme, Resonanz und Verständigung. Genau darum geht es bei <strong>KLANG – German Nursing Ausbildung Academy</strong>: internationalen Lernenden dabei zu helfen, im Vorstellungsgespräch, in der Pflegeschule und im späteren Klinik- oder Pflegealltag ruhig, natürlich und selbstbewusst Deutsch zu sprechen.</p>' +
           '<div class="row">' +
             '<a href="#/dashboard" class="btn btn-primary">' + ui.icon('home') + ' Zum Dashboard</a>' +
@@ -319,7 +319,7 @@
           '<div class="card-soft"><div class="stat-value gradient-text">' + totalVoc + '+</div><div class="xs muted" style="margin-top:3px;">Medizinische &amp; Pflege-Vokabeln</div></div>' +
           '<div class="card-soft"><div class="stat-value gradient-text">' + totalSen + '+</div><div class="xs muted" style="margin-top:3px;">Alltags- &amp; Pflegesätze</div></div>' +
         '</div>' +
-        '<p class="secondary" style="font-weight:600;margin-bottom:6px;">„Learn Together. Grow Together. Build Your Future in Germany.“</p>' +
+        '<p class="secondary" style="font-weight:600;margin-bottom:6px;">„Learn Together. Grow Together. Build Your Future.“</p>' +
         '<p class="small muted">Created with care by <strong>Nafihkhan &amp; Fidha</strong> <span class="heart-beat" aria-hidden="true">❤️</span></p>' +
       '</section>';
   }
