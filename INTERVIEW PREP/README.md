@@ -2,7 +2,7 @@
 
 > **"Learn Together. Grow Together. Build Your Future."**
 >
-> **Created with care by Nafihkhan & Fidha ❤️**
+> **Created with care by Nafihkhan & Fidha **
 
 KLANG 2.0 expands the German Nursing Ausbildung Academy into a complete, zero-build-step gamified German learning ecosystem compatible with **GitHub Pages** and local browsing.
 
